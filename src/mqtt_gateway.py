@@ -119,7 +119,10 @@ class MqttGateway(MqttCommandListener, VehicleHandlerLocator):
         await self.__do_initial_login(message_request_interval)
 
         message_handler = MessageHandler(
-            gateway=self, relogin_handler=self.__relogin_handler, saicapi=self.saic_api
+            gateway=self,
+            relogin_handler=self.__relogin_handler,
+            saicapi=self.saic_api,
+            message_timezone=self.configuration.saic_message_timezone,
         )
 
         self.__scheduler.add_job(
@@ -300,6 +303,7 @@ class MqttGateway(MqttCommandListener, VehicleHandlerLocator):
             user_timezone=self.__user_timezone,
             status_time_drift_action=self.configuration.saic_status_time_drift_action,
             default_refresh_period_cached_status=self.configuration.cached_status_interval,
+            message_timezone=self.configuration.saic_message_timezone,
         )
         return VehicleHandler(
             self.configuration,
