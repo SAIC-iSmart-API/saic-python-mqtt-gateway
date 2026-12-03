@@ -79,6 +79,12 @@
 
 ### Fixed
 
+* Send one heated seat per request. Some cars, including a 2026 MG4, silently
+  ignore the request that carried both front seats: the cloud answered
+  `Success` but the seat stayed off. The front-left and front-right commands
+  now use `control_heated_seat`, which also means they no longer overwrite the
+  other seat's level.
+
 * Stop polling at the charging interval when the charge data stops arriving.
   If the vehicle status answers but the charge management call fails for three
   polls in a row, the gateway now assumes charging has ended. Before, it kept
