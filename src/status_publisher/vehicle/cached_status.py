@@ -144,5 +144,6 @@ class VehicleStatusCachePublisher(
                 fuel_range_elec=basic_result.fuel_rage_elec,
                 raw_soc=basic_result.raw_soc,
                 raw_mileage=basic_result.raw_mileage,
+                gps_position=data.gpsPosition,
             ),
         )

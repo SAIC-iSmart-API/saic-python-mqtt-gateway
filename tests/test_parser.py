@@ -5,7 +5,8 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from configuration.argparse_extensions import check_timezone
+from configuration import StatusTimeDriftAction
+from configuration.argparse_extensions import check_timezone, merged_environ
 from configuration.parser import process_command_line, setup_parser
 
 
@@ -61,6 +62,27 @@ def test_process_command_line_defaults_forced_timezone_to_none(
     )
     config = process_command_line()
     assert config.saic_user_timezone is None
+
+
+def test_process_command_line_reads_status_time_drift_action_from_environment(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("SAIC_STATUS_TIME_DRIFT_ACTION", "drop-gps")
+    monkeypatch.setitem(merged_environ, "SAIC_STATUS_TIME_DRIFT_ACTION", "drop-gps")
+    monkeypatch.setattr(
+        "sys.argv",
+        [
+            "prog",
+            "--saic-user",
+            "user@example.com",
+            "--saic-password",
+            "secret",
+        ],
+    )
+
+    config = process_command_line()
+
+    assert config.saic_status_time_drift_action is StatusTimeDriftAction.DROP_GPS
 
 
 def test_process_command_line_sets_device_app_id(
@@ -148,5 +170,38 @@ def test_process_command_line_rejects_unknown_preset(
             "nope",
         ],
     )
+    with pytest.raises(SystemExit):
+        process_command_line()
+
+
+def test_process_command_line_defaults_status_time_drift_action_to_reject(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        "sys.argv",
+        ["prog", "--saic-user", "user@example.com", "--saic-password", "secret"],
+    )
+
+    config = process_command_line()
+
+    assert config.saic_status_time_drift_action is StatusTimeDriftAction.REJECT
+
+
+def test_process_command_line_rejects_unknown_status_time_drift_action(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        "sys.argv",
+        [
+            "prog",
+            "--saic-user",
+            "user@example.com",
+            "--saic-password",
+            "secret",
+            "--saic-status-time-drift-action",
+            "accept",
+        ],
+    )
+
     with pytest.raises(SystemExit):
         process_command_line()
