@@ -298,6 +298,7 @@ class MqttGateway(MqttCommandListener, VehicleHandlerLocator):
             info,
             charge_polling_min_percent=self.configuration.charge_dynamic_polling_min_percentage,
             user_timezone=self.__user_timezone,
+            accept_drifted_status=self.configuration.saic_accept_drifted_status,
             default_refresh_period_cached_status=self.configuration.cached_status_interval,
         )
         return VehicleHandler(

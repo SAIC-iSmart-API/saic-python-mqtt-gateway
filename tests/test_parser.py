@@ -5,7 +5,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from configuration.argparse_extensions import check_timezone
+from configuration.argparse_extensions import check_timezone, merged_environ
 from configuration.parser import process_command_line, setup_parser
 
 
@@ -61,6 +61,27 @@ def test_process_command_line_defaults_forced_timezone_to_none(
     )
     config = process_command_line()
     assert config.saic_user_timezone is None
+
+
+def test_process_command_line_accepts_drifted_status_from_environment(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("SAIC_ACCEPT_DRIFTED_STATUS", "true")
+    monkeypatch.setitem(merged_environ, "SAIC_ACCEPT_DRIFTED_STATUS", "true")
+    monkeypatch.setattr(
+        "sys.argv",
+        [
+            "prog",
+            "--saic-user",
+            "user@example.com",
+            "--saic-password",
+            "secret",
+        ],
+    )
+
+    config = process_command_line()
+
+    assert config.saic_accept_drifted_status is True
 
 
 def test_process_command_line_sets_device_app_id(
