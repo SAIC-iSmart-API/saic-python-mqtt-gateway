@@ -231,6 +231,8 @@ class VehicleHandler:
                 )
         else:
             LOG.debug("Skipping EV-related updates as the vehicle is not an EV")
+            if self.configuration.debug_charge_status_for_non_ev:
+                await self.__debug_request_charge_status()
 
         self.vehicle_state.update_data_conflicting_in_vehicle_and_bms(
             vehicle_status_processing_result, charge_status_processing_result
@@ -244,6 +246,30 @@ class VehicleHandler:
         )
         await self.__refresh_abrp(charge_status, vehicle_status)
         await self.__refresh_osmand(charge_status, vehicle_status)
+
+    async def __debug_request_charge_status(self) -> None:
+        """Ask for the charge management data of a non-EV and only log the outcome.
+
+        Helps to find out what the cloud answers for hybrids. The result is not
+        published or used. The raw exchange is also published when
+        PUBLISH_RAW_API_DATA_ENABLED is on.
+        """
+        try:
+            data = await self.saic_api.get_vehicle_charging_management_data(
+                self.vin_info.vin
+            )
+        except Exception as e:
+            LOG.warning(
+                "Debug: charge management data request failed for non-EV %s: %r",
+                self.vin_info.series,
+                e,
+            )
+        else:
+            LOG.warning(
+                "Debug: charge management data for non-EV %s: %r",
+                self.vin_info.series,
+                data,
+            )
 
     def __should_poll_cached_status(self) -> bool:
         return (

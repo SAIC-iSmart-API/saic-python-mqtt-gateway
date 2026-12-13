@@ -152,6 +152,8 @@ def __setup_home_assistant(args: Namespace, config: Configuration) -> None:
         config.debug_cached_status_ignore_vehicle_state = (
             args.debug_cached_status_ignore_vehicle_state
         )
+    if args.debug_charge_status_for_non_ev is not None:
+        config.debug_charge_status_for_non_ev = args.debug_charge_status_for_non_ev
     if args.ha_show_unavailable is not None:
         config.ha_show_unavailable = args.ha_show_unavailable
     if args.ha_discovery_prefix:
@@ -487,6 +489,18 @@ def __add_saic_api_argument_group(
         required=False,
         action=EnvDefault,
         envvar="DEBUG_CACHED_STATUS_IGNORE_VEHICLE_STATE",
+        default=False,
+        type=check_bool,
+    )
+    saic_api.add_argument(
+        "--debug-charge-status-for-non-ev",
+        help="""Debug: also request the charge management data for vehicles that are
+                not treated as EVs (hybrids) and log the response or the error.
+                The result is not published or used for any decision.""",
+        dest="debug_charge_status_for_non_ev",
+        required=False,
+        action=EnvDefault,
+        envvar="DEBUG_CHARGE_STATUS_FOR_NON_EV",
         default=False,
         type=check_bool,
     )

@@ -4,6 +4,12 @@
 
 ### Added
 
+* Add `DEBUG_CHARGE_STATUS_FOR_NON_EV` (`--debug-charge-status-for-non-ev`) to
+  also request the charge management data for vehicles that are not treated as
+  EVs, such as the MG ZS Hybrid+ (`ZS32`) and MG3 Hybrid+ (`ZP22`), and log what
+  the cloud answers. The result is not published or used. It helps find out
+  whether these cars can provide fuel use (`powerUsageOfDay`) after all (#528).
+
 * Optionally read the vehicle status SAIC has cached (`GET /vehicle/status/cache`),
   which does not wake the car. It runs on its own timer while the car is
   inactive, so SoC, range, mileage, locks and tyre pressures stay fresher

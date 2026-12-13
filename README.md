@@ -48,6 +48,7 @@ When using combinations of configuration methods, the order of precedence is as 
 | --publish-raw-api-data      | PUBLISH_RAW_API_DATA_ENABLED | Publish raw SAIC API request/response to MQTT. Disabled (False) by default.                                                                                                         |
 | --cached-status-interval    | CACHED_STATUS_INTERVAL       | Default interval (sec) for reading the status SAIC has cached. Does not wake the car. 0 (default) disables it. Can be changed via MQTT.                                             |
 | --debug-cached-status-ignore-vehicle-state| DEBUG_CACHED_STATUS_IGNORE_VEHICLE_STATE| Debug: read the cached status in every polling phase, also while driving or charging, and with refresh mode off. Disabled by default.                                               |
+| --debug-charge-status-for-non-ev | DEBUG_CHARGE_STATUS_FOR_NON_EV | Debug: also request the charge management data for non-EV vehicles (hybrids) and log the response or the error. The result is not published or used. Disabled by default. |
 
 #### API Endpoints
 
