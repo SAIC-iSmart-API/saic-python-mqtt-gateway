@@ -42,6 +42,38 @@ class TestMg4RealBatteryCapacity:
         )
 
 
+class TestMgS6RealBatteryCapacity:
+    def test_nmc_77kwh(self) -> None:
+        assert (
+            _make_vehicle_info(
+                "MIS3E S", model="MGS6 EV", btype="1"
+            ).real_battery_capacity
+            == 77.0
+        )
+
+    def test_long_series_nmc_77kwh(self) -> None:
+        assert (
+            _make_vehicle_info(
+                "MIS3E L", model="MGS6 EV", btype="1"
+            ).real_battery_capacity
+            == 77.0
+        )
+
+    def test_non_nmc_pack_is_unknown(self) -> None:
+        assert (
+            _make_vehicle_info(
+                "MIS3E S", model="MGS6 EV", btype="2"
+            ).real_battery_capacity
+            is None
+        )
+
+    def test_custom_capacity_overrides_lookup(self) -> None:
+        vi = _make_vehicle_info(
+            "MIS3E S", model="MGS6 EV", btype="1", custom_battery_capacity=70.0
+        )
+        assert vi.real_battery_capacity == 70.0
+
+
 class TestMg4UrbanRealBatteryCapacity:
     def test_standard_range_43kwh(self) -> None:
         assert (
