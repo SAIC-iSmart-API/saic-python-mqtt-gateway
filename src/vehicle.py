@@ -15,6 +15,7 @@ from saic_ismart_client_ng.api.vehicle_charging import (
     TargetBatteryCode,
 )
 
+from configuration import StatusTimeDriftAction
 from extractors import extract_electric_range, extract_soc, extract_soc_kwh
 import mqtt_topics
 from publisher.core import Publishable
@@ -105,11 +106,15 @@ class VehicleState:
         charge_polling_min_percent: float = 1.0,
         user_timezone: ZoneInfo | None = None,
         default_refresh_period_cached_status: int = 0,
+        status_time_drift_action: StatusTimeDriftAction = StatusTimeDriftAction.REJECT,
     ) -> None:
         self.publisher = publisher
         self.__message_publisher = MessagePublisher(vin_info, publisher, account_prefix)
         self.__vehicle_response_publisher = VehicleStatusRespPublisher(
-            vin_info, publisher, account_prefix
+            vin_info,
+            publisher,
+            account_prefix,
+            status_time_drift_action=status_time_drift_action,
         )
         self.__charge_response_publisher = ChrgMgmtDataRespPublisher(
             vin_info, publisher, account_prefix
@@ -385,9 +390,12 @@ class VehicleState:
             self.last_known_mileage = max(
                 processing_result.raw_mileage, self.last_known_mileage or 0
             )
-        self.last_live_status_time = vehicle_status.statusTime
-        if vehicle_status.statusTime is not None:
-            self.__publish_status_time(vehicle_status.statusTime)
+        # A drifted status time is not trustworthy: recording it would make the
+        # cached status checks reject every status until the clock catches up.
+        if not processing_result.status_time_drifted:
+            self.last_live_status_time = vehicle_status.statusTime
+            if vehicle_status.statusTime is not None:
+                self.__publish_status_time(vehicle_status.statusTime)
         return processing_result
 
     def __publish_status_time(self, status_time: int) -> None:

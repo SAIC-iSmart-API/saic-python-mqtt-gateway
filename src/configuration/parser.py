@@ -7,7 +7,7 @@ import logging
 from pathlib import Path
 import urllib.parse
 
-from configuration import Configuration, TransportProtocol
+from configuration import Configuration, StatusTimeDriftAction, TransportProtocol
 from configuration.argparse_extensions import (
     ArgumentHelpFormatter,
     EnvDefault,
@@ -138,6 +138,7 @@ def __setup_saic_api(args: Namespace, config: Configuration) -> None:
         config.saic_read_timeout = args.saic_read_timeout
     if args.saic_user_timezone is not None:
         config.saic_user_timezone = args.saic_user_timezone
+    config.saic_status_time_drift_action = args.saic_status_time_drift_action
 
 
 def __setup_home_assistant(args: Namespace, config: Configuration) -> None:
@@ -410,6 +411,21 @@ def __add_saic_api_argument_group(
         action=EnvDefault,
         envvar="SAIC_USER_TIMEZONE",
         type=check_timezone,
+    )
+    saic_api.add_argument(
+        "--saic-status-time-drift-action",
+        help="""What to do when the vehicle status time differs from the current
+                time by more than 15 minutes. 'reject' drops the whole response.
+                'drop-gps' keeps the vehicle data but discards its GPS position,
+                so it also accepts stale data (use it if GPS jamming corrupts
+                timestamps).""",
+        dest="saic_status_time_drift_action",
+        required=False,
+        action=EnvDefault,
+        envvar="SAIC_STATUS_TIME_DRIFT_ACTION",
+        default=StatusTimeDriftAction.REJECT,
+        type=StatusTimeDriftAction,
+        choices=list(StatusTimeDriftAction),
     )
     saic_api.add_argument(
         "--messages-request-interval",

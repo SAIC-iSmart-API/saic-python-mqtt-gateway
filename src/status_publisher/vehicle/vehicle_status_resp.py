@@ -2,10 +2,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import datetime
+import logging
 from typing import TYPE_CHECKING, Final, override
 
 from saic_ismart_client_ng.api.vehicle import VehicleStatusResp
 
+from configuration import StatusTimeDriftAction
 from exceptions import MqttGatewayException, VehicleStatusDriftException
 import mqtt_topics
 from status_publisher import VehicleDataPublisher
@@ -27,6 +29,7 @@ if TYPE_CHECKING:
 
 
 _INVALID_TIMESTAMPS: Final = frozenset({0, 2147483647})
+LOG = logging.getLogger(__name__)
 
 
 @dataclass(kw_only=True, frozen=True)
@@ -38,15 +41,23 @@ class VehicleStatusRespProcessingResult:
     fuel_range_elec: int | None
     raw_soc: int | None
     raw_mileage: int | None
+    gps_position: GpsPosition | None
+    # True when the status time was too far from now and could not be trusted
+    status_time_drifted: bool = False
 
 
 class VehicleStatusRespPublisher(
     VehicleDataPublisher[VehicleStatusResp, VehicleStatusRespProcessingResult]
 ):
     def __init__(
-        self, vin: VehicleInfo, publisher: Publisher, mqtt_vehicle_prefix: str
+        self,
+        vin: VehicleInfo,
+        publisher: Publisher,
+        mqtt_vehicle_prefix: str,
+        status_time_drift_action: StatusTimeDriftAction = StatusTimeDriftAction.REJECT,
     ) -> None:
         super().__init__(vin, publisher, mqtt_vehicle_prefix)
+        self.__status_time_drift_action: Final = status_time_drift_action
         self.__gps_position_publisher: Final[GpsPositionPublisher] = (
             GpsPositionPublisher(vin, publisher, mqtt_vehicle_prefix)
         )
@@ -68,21 +79,33 @@ class VehicleStatusRespPublisher(
         )
         now_time = datetime.datetime.now(tz=datetime.UTC)
         vehicle_status_drift = abs(now_time - vehicle_status_time)
+        gps_position = vehicle_status.gpsPosition
+        status_time_drifted = False
 
         if vehicle_status_drift > datetime.timedelta(minutes=15):
             msg = f"Vehicle status time drifted more than 15 minutes from current time: {vehicle_status_drift}. Server reported {vehicle_status_time}"
-            raise VehicleStatusDriftException(msg)
+            if self.__status_time_drift_action is StatusTimeDriftAction.REJECT:
+                raise VehicleStatusDriftException(msg)
+            LOG.warning("%s. Keeping basic vehicle status but dropping GPS data", msg)
+            gps_position = None
+            status_time_drifted = True
 
         basic_vehicle_status = vehicle_status.basicVehicleStatus
         if basic_vehicle_status:
             return self.__on_basic_vehicle_status(
-                basic_vehicle_status, vehicle_status.gpsPosition
+                basic_vehicle_status,
+                gps_position,
+                status_time_drifted=status_time_drifted,
             )
         msg = f"Missing basic vehicle status data: {basic_vehicle_status}. We'll mark this poll as failed"
         raise MqttGatewayException(msg)
 
     def __on_basic_vehicle_status(
-        self, basic_vehicle_status: BasicVehicleStatus, gps_position: GpsPosition | None
+        self,
+        basic_vehicle_status: BasicVehicleStatus,
+        gps_position: GpsPosition | None,
+        *,
+        status_time_drifted: bool,
     ) -> VehicleStatusRespProcessingResult:
         basic_vehicle_status_result = self.__basic_vehicle_status_publisher.publish(
             basic_vehicle_status
@@ -104,6 +127,8 @@ class VehicleStatusRespPublisher(
             raw_soc=basic_vehicle_status_result.raw_soc,
             fuel_range_elec=basic_vehicle_status_result.fuel_rage_elec,
             raw_mileage=basic_vehicle_status_result.raw_mileage,
+            gps_position=gps_position,
+            status_time_drifted=status_time_drifted,
         )
 
     def __on_gps_position(

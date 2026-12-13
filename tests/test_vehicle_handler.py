@@ -1,17 +1,20 @@
 from __future__ import annotations
 
 import datetime
+import json
 import time
 from typing import Any
 import unittest
 from unittest.mock import patch
 
 from apscheduler.schedulers.blocking import BlockingScheduler
+import httpx
 import pytest
 from saic_ismart_client_ng import SaicApi
 from saic_ismart_client_ng.api.vehicle import (
     BasicVehicleStatus,
     VehicleStatusCacheResp,
+    VehicleStatusResp,
 )
 from saic_ismart_client_ng.api.vehicle.schema import (
     VehicleModelConfiguration,
@@ -19,9 +22,11 @@ from saic_ismart_client_ng.api.vehicle.schema import (
 )
 from saic_ismart_client_ng.model import SaicApiConfiguration
 
-from configuration import Configuration
+from configuration import Configuration, StatusTimeDriftAction
 from handlers.relogin import ReloginHandler
 from handlers.vehicle import VehicleHandler
+from integrations.abrp.api import AbrpApi
+from integrations.osmand.api import OsmAndApi
 import mqtt_topics
 from vehicle import VehicleState
 from vehicle_info import VehicleInfo
@@ -51,7 +56,9 @@ from .common_mocks import (
     DRIVETRAIN_POWER,
     DRIVETRAIN_REMAINING_CHARGING_TIME,
     DRIVETRAIN_RUNNING,
+    DRIVETRAIN_SOC_BMS,
     DRIVETRAIN_SOC_KWH,
+    DRIVETRAIN_SOC_VEHICLE,
     DRIVETRAIN_VOLTAGE,
     LIGHTS_DIPPED_BEAM,
     LIGHTS_MAIN_BEAM,
@@ -116,6 +123,113 @@ class TestVehicleHandler(unittest.IsolatedAsyncioTestCase):
             vehicle_info,
             self.vehicle_state,
         )
+
+    async def __update_status(
+        self, *, drift_seconds: int, action: StatusTimeDriftAction
+    ) -> tuple[VehicleStatusResp, VehicleStatusResp, Any]:
+        self.vehicle_handler.vehicle_state = VehicleState(
+            self.publisher,
+            BlockingScheduler(),
+            f"/vehicles/{VIN}",
+            self.vehicle_state.vehicle,
+            status_time_drift_action=action,
+        )
+        original = get_mock_vehicle_status_resp()
+        original.statusTime = int(time.time()) + drift_seconds
+        with patch.object(self.saicapi, "get_vehicle_status", return_value=original):
+            response, result = await self.vehicle_handler.update_vehicle_status()
+        return original, response, result
+
+    @staticmethod
+    async def __integration_payloads(
+        response: VehicleStatusResp,
+    ) -> list[dict[str, Any]]:
+        """Send the response to ABRP and OsmAnd and return what they would upload."""
+        requests: list[httpx.Request] = []
+
+        def capture(request: httpx.Request) -> httpx.Response:
+            requests.append(request)
+            return httpx.Response(200, text="OK")
+
+        abrp = AbrpApi(abrp_api_key="test", abrp_user_token="test")  # noqa: S106
+        osmand = OsmAndApi(
+            server_uri="https://example.test/osmand",
+            device_id="test",
+            use_knots=False,
+        )
+        try:
+            for api in (abrp, osmand):
+                await api.client.aclose()
+                api.client = httpx.AsyncClient(transport=httpx.MockTransport(capture))
+            charge = get_mock_charge_management_data_resp()
+            assert (await abrp.update_abrp(response, charge))[0]
+            assert (await osmand.update_osmand(response, charge))[0]
+        finally:
+            await abrp.close()
+            await osmand.close()
+
+        assert len(requests) == 2
+        return [
+            json.loads(requests[0].url.params["tlm"]),
+            dict(requests[1].url.params),
+        ]
+
+    async def test_gps_kept_for_in_sync_status(self) -> None:
+        for action in StatusTimeDriftAction:
+            with self.subTest(action=action):
+                original, response, result = await self.__update_status(
+                    drift_seconds=0, action=action
+                )
+
+                assert response.gpsPosition is original.gpsPosition
+                assert result.gps_position is original.gpsPosition
+                assert result.raw_soc == DRIVETRAIN_SOC_VEHICLE
+
+    async def test_gps_dropped_for_drifted_status_when_accepted(self) -> None:
+        for drift_seconds in (-3600, 3600):
+            with self.subTest(drift_seconds=drift_seconds):
+                original, response, result = await self.__update_status(
+                    drift_seconds=drift_seconds, action=StatusTimeDriftAction.DROP_GPS
+                )
+
+                # The mock response from the API must not be mutated
+                assert original.gpsPosition is not None
+                assert response.gpsPosition is None
+                assert result.gps_position is None
+                assert response.basicVehicleStatus is original.basicVehicleStatus
+                assert result.raw_soc == DRIVETRAIN_SOC_VEHICLE
+
+    async def test_integrations_receive_gps_for_in_sync_status(self) -> None:
+        _, response, _ = await self.__update_status(
+            drift_seconds=0, action=StatusTimeDriftAction.REJECT
+        )
+
+        for payload in await self.__integration_payloads(response):
+            assert float(payload["soc"]) == DRIVETRAIN_SOC_BMS
+            assert float(payload["lat"]) == LOCATION_LATITUDE
+            assert float(payload["lon"]) == LOCATION_LONGITUDE
+            assert float(payload["heading"]) == LOCATION_HEADING
+            assert float(payload["speed"]) == 2.0
+
+    async def test_integrations_do_not_receive_gps_for_drifted_status(self) -> None:
+        gps_keys = {
+            "lat",
+            "lon",
+            "heading",
+            "elevation",
+            "altitude",
+            "speed",
+            "hdop",
+        }
+        _, response, _ = await self.__update_status(
+            drift_seconds=3600, action=StatusTimeDriftAction.DROP_GPS
+        )
+
+        for payload in await self.__integration_payloads(response):
+            assert float(payload["soc"]) == DRIVETRAIN_SOC_BMS
+            assert "odometer" in payload
+            assert "ext_temp" in payload
+            assert not gps_keys & payload.keys()
 
     async def test_update_vehicle_status(self) -> None:
         with patch.object(

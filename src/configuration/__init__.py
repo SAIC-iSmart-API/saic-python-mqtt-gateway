@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from enum import Enum
+from enum import Enum, StrEnum
 from typing import TYPE_CHECKING, Literal
 
 if TYPE_CHECKING:
@@ -10,6 +10,15 @@ if TYPE_CHECKING:
 
 
 Transport = Literal["tcp", "websockets"]
+
+
+class StatusTimeDriftAction(StrEnum):
+    """What to do when the vehicle status time drifts from the current time."""
+
+    REJECT = "reject"
+    """Reject the whole status response (default)."""
+    DROP_GPS = "drop-gps"
+    """Keep the telemetry but discard the GPS data of the response."""
 
 
 class TransportProtocol(Enum):
@@ -36,6 +45,9 @@ class Configuration:
         self.saic_relogin_delay: int = 15 * 60  # in seconds
         self.saic_read_timeout: float = 10.0  # in seconds
         self.saic_user_timezone: ZoneInfo | None = None
+        self.saic_status_time_drift_action: StatusTimeDriftAction = (
+            StatusTimeDriftAction.REJECT
+        )
         self.battery_capacity_map: dict[str, float] = {}
         self.mqtt_host: str | None = None
         self.mqtt_port: int = 1883

@@ -3,6 +3,7 @@ from __future__ import annotations
 import datetime
 import inspect
 import json
+import time
 from typing import Any
 import unittest
 from zoneinfo import ZoneInfo
@@ -20,7 +21,7 @@ from saic_ismart_client_ng.api.vehicle_charging.schema import (
     ScheduledBatteryHeatingResp,
 )
 
-from configuration import Configuration
+from configuration import Configuration, StatusTimeDriftAction
 from exceptions import VehicleStatusDriftException
 import mqtt_topics
 from vehicle import PollingPhase, RefreshMode, VehicleState
@@ -417,6 +418,59 @@ class TestVehicleState(unittest.IsolatedAsyncioTestCase):
             VehicleStatusDriftException, match="drifted more than 15 minutes"
         ):
             self.vehicle_state.handle_vehicle_status(resp)
+
+    def test_handle_vehicle_status_accepts_drift_when_enabled_without_gps(
+        self,
+    ) -> None:
+        state = VehicleState(
+            self.publisher,
+            BlockingScheduler(),
+            f"/vehicles/{VIN}",
+            self.vehicle_state.vehicle,
+            status_time_drift_action=StatusTimeDriftAction.DROP_GPS,
+        )
+        resp = get_mock_vehicle_status_resp()
+        resp.statusTime = 1000000000  # 2001-09-09, well outside 15 min window
+
+        result = state.handle_vehicle_status(resp)
+
+        assert result.raw_soc == DRIVETRAIN_SOC_VEHICLE
+        assert (
+            self.get_topic(mqtt_topics.REFRESH_LAST_VEHICLE_STATE) in self.publisher.map
+        )
+        assert self.get_topic(mqtt_topics.LOCATION_POSITION) not in self.publisher.map
+        assert self.get_topic(mqtt_topics.LOCATION_LATITUDE) not in self.publisher.map
+        assert self.get_topic(mqtt_topics.LOCATION_LONGITUDE) not in self.publisher.map
+
+    def test_drifted_status_time_is_not_recorded_as_last_live_status_time(
+        self,
+    ) -> None:
+        state = VehicleState(
+            self.publisher,
+            BlockingScheduler(),
+            f"/vehicles/{VIN}",
+            self.vehicle_state.vehicle,
+            status_time_drift_action=StatusTimeDriftAction.DROP_GPS,
+        )
+        resp = get_mock_vehicle_status_resp()
+        resp.statusTime = int(time.time()) + 24 * 3600
+
+        result = state.handle_vehicle_status(resp)
+
+        assert result.status_time_drifted
+        assert state.last_live_status_time is None
+        assert (
+            self.get_topic(mqtt_topics.REFRESH_LAST_VEHICLE_STATE) in self.publisher.map
+        )
+
+    def test_in_sync_status_time_is_recorded_as_last_live_status_time(self) -> None:
+        resp = get_mock_vehicle_status_resp()
+        resp.statusTime = int(time.time())
+
+        result = self.vehicle_state.handle_vehicle_status(resp)
+
+        assert not result.status_time_drifted
+        assert self.vehicle_state.last_live_status_time == resp.statusTime
 
     def test_mileage_of_day_published_when_valid(self) -> None:
         """Mileage of day is published when it does not exceed total mileage."""
