@@ -3,13 +3,20 @@ from __future__ import annotations
 import logging
 import re
 
-import inflection
-
 LOG = logging.getLogger(__name__)
 
 
 def snake_case(s: str) -> str:
-    return inflection.underscore(s.lower()).replace(" ", "_")
+    """Lowercase ``s`` and replace spaces and dashes with underscores.
+
+    Used to build stable Home Assistant unique IDs, so the output for existing
+    names must not change.
+    """
+    value: object = s
+    if not isinstance(value, str):
+        msg = f"snake_case expects a str, got {type(value).__name__}"
+        raise TypeError(msg)
+    return s.lower().replace("-", "_").replace(" ", "_")
 
 
 def gateway_device_id(account_prefix: str) -> str:
