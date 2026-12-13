@@ -611,3 +611,74 @@ class TestVehicleHandler(unittest.IsolatedAsyncioTestCase):
             self.vehicle_state.last_cached_status_poll
             > datetime.datetime.min.replace(tzinfo=datetime.UTC)
         )
+
+
+class TestDebugChargeStatusForNonEv(unittest.IsolatedAsyncioTestCase):
+    def __create_handler(self, *, debug: bool) -> tuple[VehicleHandler, SaicApi]:
+        config = Configuration()
+        config.anonymized_publishing = False
+        config.debug_charge_status_for_non_ev = debug
+        saic_api = SaicApi(
+            configuration=SaicApiConfiguration(
+                username="aaa@nowhere.org",
+                password="xxxxxxxxx",  # noqa: S106
+            ),
+            listener=None,
+        )
+        publisher = MessageCapturingConsolePublisher(config)
+        vin_info = VinInfo()
+        vin_info.vin = VIN
+        vin_info.series = "ZS32 EU"
+        vin_info.modelName = "ZS Hybrid+"
+        vin_info.modelYear = "2024"
+        vin_info.vehicleModelConfiguration = [
+            VehicleModelConfiguration("BType", "Battery", "0"),
+        ]
+        vehicle_info = VehicleInfo(vin_info, None)
+        scheduler = BlockingScheduler()
+        vehicle_state = VehicleState(
+            publisher, scheduler, f"/vehicles/{VIN}", vehicle_info
+        )
+        handler = VehicleHandler(
+            config,
+            ReloginHandler(relogin_relay=30, api=saic_api, scheduler=scheduler),
+            saic_api,
+            publisher,
+            vehicle_info,
+            vehicle_state,
+        )
+        assert not vehicle_info.is_ev
+        return handler, saic_api
+
+    async def __poll(self, *, debug: bool, charge_error: Exception | None) -> Any:
+        handler, saic_api = self.__create_handler(debug=debug)
+        with (
+            patch.object(
+                saic_api,
+                "get_vehicle_status",
+                return_value=get_mock_vehicle_status_resp(),
+            ),
+            patch.object(
+                saic_api,
+                "get_vehicle_charging_management_data",
+                return_value=get_mock_charge_management_data_resp(),
+                side_effect=charge_error,
+            ) as mock_charge,
+        ):
+            await handler._VehicleHandler__polling()  # type: ignore[attr-defined]
+        return mock_charge
+
+    async def test_charge_status_not_requested_by_default(self) -> None:
+        mock_charge = await self.__poll(debug=False, charge_error=None)
+
+        mock_charge.assert_not_called()
+
+    async def test_charge_status_requested_for_non_ev_when_enabled(self) -> None:
+        mock_charge = await self.__poll(debug=True, charge_error=None)
+
+        mock_charge.assert_called_once_with(VIN)
+
+    async def test_charge_status_error_does_not_fail_the_poll(self) -> None:
+        mock_charge = await self.__poll(debug=True, charge_error=RuntimeError("boom"))
+
+        mock_charge.assert_called_once_with(VIN)
