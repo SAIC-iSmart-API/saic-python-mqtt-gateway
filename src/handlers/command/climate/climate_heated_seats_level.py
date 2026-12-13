@@ -3,6 +3,8 @@ from __future__ import annotations
 import logging
 from typing import override
 
+from saic_ismart_client_ng.api.vehicle.climate.schema import HeatedSeat
+
 from exceptions import MqttGatewayException
 from handlers.command.base import (
     RESULT_REFRESH_AND_CLEAR,
@@ -26,10 +28,10 @@ class ClimateHeatedSeatsFrontLeftLevelCommand(IntCommandHandler):
             LOG.info("Setting heated seats front left level to %d", level)
             changed = self.vehicle_state.update_heated_seats_front_left_level(level)
             if changed:
-                await self.saic_api.control_heated_seats(
+                await self.saic_api.control_heated_seat(
                     self.vin,
-                    left_side_level=self.vehicle_state.remote_heated_seats_front_left_level,
-                    right_side_level=self.vehicle_state.remote_heated_seats_front_right_level,
+                    seat=HeatedSeat.FRONT_LEFT,
+                    level=level,
                 )
             else:
                 LOG.info("Heated seats front left level not changed")
@@ -51,10 +53,10 @@ class ClimateHeatedSeatsFrontRightLevelCommand(IntCommandHandler):
             LOG.info("Setting heated seats front right level to %d", level)
             changed = self.vehicle_state.update_heated_seats_front_right_level(level)
             if changed:
-                await self.saic_api.control_heated_seats(
+                await self.saic_api.control_heated_seat(
                     self.vin,
-                    left_side_level=self.vehicle_state.remote_heated_seats_front_left_level,
-                    right_side_level=self.vehicle_state.remote_heated_seats_front_right_level,
+                    seat=HeatedSeat.FRONT_RIGHT,
+                    level=level,
                 )
             else:
                 LOG.info("Heated seats front right level not changed")
