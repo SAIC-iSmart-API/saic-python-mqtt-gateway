@@ -4,6 +4,14 @@
 
 ### Added
 
+* Add `SAIC_STATUS_TIME_DRIFT_ACTION` (`--saic-status-time-drift-action`) to
+  choose what happens when the vehicle status time differs by more than 15
+  minutes from the current time. `reject` (default, as before) drops the whole
+  response. `drop-gps` keeps the vehicle data and discards the GPS position of
+  that response, also for ABRP and OsmAnd. It also accepts stale data, so use it
+  only if GPS jamming corrupts the timestamps. The drifted status time is not
+  recorded as the last live status time (#545).
+
 * Add `DEBUG_CHARGE_STATUS_FOR_NON_EV` (`--debug-charge-status-for-non-ev`) to
   also request the charge management data for vehicles that are not treated as
   EVs, such as the MG ZS Hybrid+ (`ZS32`) and MG3 Hybrid+ (`ZP22`), and log what
@@ -57,7 +65,8 @@
 
 ### Changed
 
-* Require `saic-ismart-client-ng` 0.16.0 (#506, #515, #523, #533).
+* Require `saic-ismart-client-ng` 0.16.2, which allows httpx 0.29 and
+  pycryptodome 4, and allow httpx 0.29 (#506, #515, #523, #533, #547, #548).
 
 * Publish the door, boot, tyre pressure and interior temperature entities, and
   detect the sunroof, from the vehicle model configuration (`DOOR`, `BOOT`,
@@ -77,6 +86,13 @@
 
 * Run the full CI on the monthly lock file update PR, and run the updated
   dependencies with a read-only token (#503, #521).
+
+* Remove the `inflection` dependency. The Home Assistant unique IDs stay the
+  same, and `snake_case` now raises `TypeError` for a value that is not a
+  string (#548).
+
+* Refresh the lock file (paho-mqtt 2.2.0, pyyaml, anyio, certifi and others)
+  (#548).
 
 * Update certifi, coverage, ruff and tzlocal (#507).
 
