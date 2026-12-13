@@ -85,6 +85,10 @@
 
 ### Fixed
 
+* Report 77 kWh as the battery capacity of the MG S6 EV (`MIS3E`) when the car
+  has an NMC pack. Before, the capacity was unknown and the gateway logged a
+  warning. Set `BATTERY_CAPACITY_MAPPING` to override it (#546).
+
 * Send one heated seat per request. Some cars, including a 2026 MG4, silently
   ignore the request that carried both front seats: the cloud answered
   `Success` but the seat stayed off. The front-left and front-right commands
