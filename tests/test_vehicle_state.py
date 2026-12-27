@@ -143,6 +143,21 @@ class TestVehicleState(unittest.IsolatedAsyncioTestCase):
         assert self.vehicle_state.is_charging is False
         assert self.vehicle_state.refresh_period_charging == 0
 
+    def test_charging_topic_is_cleared_after_repeated_charge_data_failures(
+        self,
+    ) -> None:
+        """Regression for #519: the retained charging topic kept saying true."""
+        self.vehicle_state.configure_missing()
+        self.vehicle_state.set_is_charging(True)
+        topic = f"/vehicles/{VIN}/{mqtt_topics.DRIVETRAIN_CHARGING}"
+
+        self.vehicle_state.mark_charge_data_failed()
+        self.vehicle_state.mark_charge_data_failed()
+        assert self.publisher.map[topic] is True
+
+        self.vehicle_state.mark_charge_data_failed()
+        assert self.publisher.map[topic] is False
+
     def test_charge_data_success_resets_charging_failure_count(self) -> None:
         self.vehicle_state.configure_missing()
         self.vehicle_state.is_charging = True

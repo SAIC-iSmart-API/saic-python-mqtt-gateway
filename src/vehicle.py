@@ -631,7 +631,7 @@ class VehicleState:
                     self.vin,
                     self.__failed_charge_data_counter,
                 )
-                self.is_charging = False
+                self.set_is_charging(False)
                 self.set_refresh_period_charging(0)
 
     def __publish_charge_data_available(self, *, available: bool) -> None:
