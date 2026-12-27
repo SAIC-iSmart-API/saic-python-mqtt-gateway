@@ -158,6 +158,18 @@ class TestVehicleState(unittest.IsolatedAsyncioTestCase):
         self.vehicle_state.mark_charge_data_failed()
         assert self.publisher.map[topic] is False
 
+    def test_hv_battery_stays_active_after_repeated_charge_data_failures(self) -> None:
+        """The car may be driving while the charge data is missing."""
+        self.vehicle_state.configure_missing()
+        self.vehicle_state.set_is_charging(True)
+        topic = f"/vehicles/{VIN}/{mqtt_topics.DRIVETRAIN_HV_BATTERY_ACTIVE}"
+
+        for _ in range(3):
+            self.vehicle_state.mark_charge_data_failed()
+
+        assert self.vehicle_state.is_charging is False
+        assert self.publisher.map[topic] is True
+
     def test_charge_data_success_resets_charging_failure_count(self) -> None:
         self.vehicle_state.configure_missing()
         self.vehicle_state.is_charging = True

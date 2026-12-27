@@ -631,7 +631,12 @@ class VehicleState:
                     self.vin,
                     self.__failed_charge_data_counter,
                 )
-                self.set_is_charging(False)
+                self.is_charging = False
+                # Not set_is_charging(): that would also publish the HV battery
+                # as inactive while the car may still be driving
+                self.publisher.publish_bool(
+                    self.get_topic(mqtt_topics.DRIVETRAIN_CHARGING), False
+                )
                 self.set_refresh_period_charging(0)
 
     def __publish_charge_data_available(self, *, available: bool) -> None:
