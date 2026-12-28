@@ -151,15 +151,17 @@ def int_to_bool(value: int) -> bool:
     return value > 0
 
 
-def to_remote_climate(rmt_htd_rr_wnd_st: int) -> str:
-    match rmt_htd_rr_wnd_st:
-        case 0:
-            return "off"
-        case 1:
-            return "blowingonly"
-        case 2:
-            return "on"
-        case 5:
-            return "front"
+REMOTE_CLIMATE_STATES = {
+    0: "off",
+    1: "blowingonly",
+    2: "on",
+    3: "maxcool",
+    4: "maxheat",
+    5: "front",
+}
 
-    return f"unknown ({rmt_htd_rr_wnd_st})"
+
+def to_remote_climate(rmt_htd_rr_wnd_st: int) -> str:
+    return REMOTE_CLIMATE_STATES.get(
+        rmt_htd_rr_wnd_st, f"unknown ({rmt_htd_rr_wnd_st})"
+    )

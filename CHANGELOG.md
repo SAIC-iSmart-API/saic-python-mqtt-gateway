@@ -63,6 +63,11 @@
   expected to refuse it. Only tested on an MG S6 EV. `doors/boot/set` still
   only unlocks the boot (#523, #524, #534).
 
+* Add `maxcool` and `maxheat` to `climate/remoteClimateState/set`, with matching
+  Home Assistant switches. They cool or heat whatever the set temperature is. A
+  reported climate status of 3 or 4 now reads as `maxcool` or `maxheat` instead
+  of `unknown` (#553). Tested on an MG4 only.
+
 ### Changed
 
 * Require `saic-ismart-client-ng` 0.17.0, which allows httpx 0.29 and

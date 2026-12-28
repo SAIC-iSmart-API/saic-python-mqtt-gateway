@@ -921,7 +921,7 @@ class HomeAssistantDiscovery(HomeAssistantDiscoveryBase):
         )
 
     def __publish_remote_ac(self) -> None:
-        # This has been converted into 2 switches and a climate entity for ease of operation
+        # This has been converted into 4 switches and a climate entity for ease of operation
 
         self._publish_sensor(
             mqtt_topics.CLIMATE_REMOTE_CLIMATE_STATE,
@@ -944,6 +944,24 @@ class HomeAssistantDiscovery(HomeAssistantDiscoveryBase):
             icon="mdi:fan",
             value_template='{% if value == "blowingonly" %}blowingonly{% else %}off{% endif %}',
             payload_on="blowingonly",
+            payload_off="off",
+        )
+
+        self._publish_switch(
+            mqtt_topics.CLIMATE_REMOTE_CLIMATE_STATE,
+            "Vehicle climate max cooling",
+            icon="mdi:snowflake",
+            value_template='{% if value == "maxcool" %}maxcool{% else %}off{% endif %}',
+            payload_on="maxcool",
+            payload_off="off",
+        )
+
+        self._publish_switch(
+            mqtt_topics.CLIMATE_REMOTE_CLIMATE_STATE,
+            "Vehicle climate max heating",
+            icon="mdi:fire",
+            value_template='{% if value == "maxheat" %}maxheat{% else %}off{% endif %}',
+            payload_on="maxheat",
             payload_off="off",
         )
 
