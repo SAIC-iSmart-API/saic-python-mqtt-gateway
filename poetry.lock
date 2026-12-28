@@ -36,14 +36,14 @@ trio = ["trio (>=0.32.0)"]
 
 [[package]]
 name = "apscheduler"
-version = "3.11.3"
+version = "3.11.4"
 description = "In-process task scheduler with Cron-like capabilities"
 optional = false
 python-versions = ">=3.8"
 groups = ["main"]
 files = [
-    {file = "apscheduler-3.11.3-py3-none-any.whl", hash = "sha256:bbeb2ec02d23d3c06a6c07ed7f0f3939ada6680eb121fae809a69bb42c537a30"},
-    {file = "apscheduler-3.11.3.tar.gz", hash = "sha256:cd2fcc9330039a81a5893472ad49facf23a6d5604cbe1d918c835c6de7834d5a"},
+    {file = "apscheduler-3.11.4-py3-none-any.whl", hash = "sha256:3f2382b3159137bd690363b816a44e8055f0a71b9365abe092d5883f9e1c9ab9"},
+    {file = "apscheduler-3.11.4.tar.gz", hash = "sha256:057fc1520780346156f980dfb74e67ac37a447f09ae0502d0acf814b2d157ed8"},
 ]
 
 [package.dependencies]
@@ -1296,4 +1296,4 @@ python-discovery = ">=1.6.1"
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.12,<4.0"
-content-hash = "67f32b3772828c037d7afb054f030df3c7fe6a3940bb0a508cbf5806f8a20443"
+content-hash = "b27997ec2bf28984a925b86a013f779b264c2867302d083387f2f63814f3ff44"
