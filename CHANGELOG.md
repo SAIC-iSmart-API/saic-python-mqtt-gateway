@@ -115,7 +115,9 @@
   If the vehicle status answers but the charge management call fails for three
   polls in a row, the gateway now assumes charging has ended. Before, it kept
   the last charging interval and woke the car all day, draining the 12V battery
-  (#510).
+  (#510). `drivetrain/charging` is now also set to `false` at that moment. Before,
+  the retained value stayed `true`, so the Charging switch and other MQTT clients
+  still showed a charge (#519).
 
 * Treat the MG ZS Hybrid+ (`ZS32`) as a non-EV. The gateway no longer polls
   charge data for it, which stops the `Error updating charge status` message
