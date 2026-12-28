@@ -65,7 +65,7 @@
 
 ### Changed
 
-* Require `saic-ismart-client-ng` 0.16.2, which allows httpx 0.29 and
+* Require `saic-ismart-client-ng` 0.17.0, which allows httpx 0.29 and
   pycryptodome 4, and allow httpx 0.29 (#506, #515, #523, #533, #547, #548).
 
 * Publish the door, boot, tyre pressure and interior temperature entities, and
@@ -129,6 +129,14 @@
   do not support one (LFP battery). The car may have rejected the command with
   "remote control instruction failed". This is not confirmed on a car yet
   (#467, #537).
+
+* Read message times in the SAIC server's timezone instead of UTC. SAIC sends
+  `messageTime` in server local time without a timezone, so
+  `info/lastMessage/messageTime` and the check for new messages were off by one
+  or two hours. `createTime` is
+  used when present. Set the server timezone with `--saic-message-timezone`
+  (`SAIC_MESSAGE_TIMEZONE`, default `Europe/Rome`). Messages without a time are
+  still read, but no longer count as the newest message.
 
 ## 0.13.0
 
