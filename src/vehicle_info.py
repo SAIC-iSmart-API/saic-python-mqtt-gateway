@@ -204,6 +204,8 @@ class VehicleInfo:
             result = self.__zs_ev_real_battery_capacity
         elif self.series.startswith("MZS3E"):
             result = self.__mgs5_real_battery_capacity
+        elif self.series.startswith("MIS3E"):
+            result = self.__mgs6_real_battery_capacity
 
         if result is None:
             LOG.warning(
@@ -250,6 +252,16 @@ class VehicleInfo:
         if self.supports_target_soc:
             return 64.0
         return 49.0
+
+    @property
+    def __mgs6_real_battery_capacity(self) -> float | None:
+        # MG S6 EV (MGS6 EV): every European variant (RWD and dual motor) has the
+        # same 77kWh NMC pack (74.3kWh usable), shared with the MG4 Long Range.
+        # Only a pack reported as NMC is assumed, as the Chinese sibling (IM6)
+        # also comes with a smaller one.
+        if self.supports_target_soc:
+            return 77.0
+        return None
 
     @property
     def __cyberster_real_battery_capacity(self) -> float | None:
