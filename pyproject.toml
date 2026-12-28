@@ -15,7 +15,7 @@ classifiers = [
 
 requires-python = '>=3.12,<4.0'
 dependencies = [
-    "saic-ismart-client-ng (>=0.16.2,<0.17.0)",
+    "saic-ismart-client-ng (>=0.17.0,<0.18.0)",
     'httpx (>=0.28.1,<0.30.0)',
     'apscheduler (>=3.11.4,<4.0.0)',
     'python-dotenv (>=1.1.1,<2.0.0)',

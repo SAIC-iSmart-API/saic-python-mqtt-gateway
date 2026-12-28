@@ -65,7 +65,7 @@
 
 ### Changed
 
-* Require `saic-ismart-client-ng` 0.16.2, which allows httpx 0.29 and
+* Require `saic-ismart-client-ng` 0.17.0, which allows httpx 0.29 and
   pycryptodome 4, and allow httpx 0.29 (#506, #515, #523, #533, #547, #548).
 
 * Publish the door, boot, tyre pressure and interior temperature entities, and
