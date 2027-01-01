@@ -59,6 +59,8 @@ class RefreshModeCommand(PayloadConvertingCommandHandler[RefreshMode]):
         self, refresh_mode: RefreshMode
     ) -> CommandProcessingResult:
         self.vehicle_state.set_refresh_mode(
-            refresh_mode, "MQTT direct set refresh mode command execution"
+            refresh_mode,
+            "MQTT direct set refresh mode command execution",
+            from_command=True,
         )
         return RESULT_DO_NOTHING

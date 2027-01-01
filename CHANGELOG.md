@@ -138,6 +138,12 @@
   (`SAIC_MESSAGE_TIMEZONE`, default `Europe/Rome`). Messages without a time are
   still read, but no longer count as the newest message.
 
+* Keep the refresh mode `off` across gateway restarts after a `force` or
+  `charging_detection` command from Home Assistant. Home Assistant retains the
+  command, so it replaced the retained `off` on the broker and the gateway
+  started in `periodic`. The gateway now puts the previous mode back on
+  `refresh/mode/set` once the one-shot refresh has started.
+
 ## 0.13.0
 
 ### Added

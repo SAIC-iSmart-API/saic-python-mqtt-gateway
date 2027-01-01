@@ -173,6 +173,7 @@ class VehicleState:
         self.charge_polling_min_percent = charge_polling_min_percent
         self.refresh_mode = RefreshMode.PERIODIC
         self.previous_refresh_mode = RefreshMode.PERIODIC
+        self.__retained_refresh_mode_replaced = False
         self.__polling_phase: PollingPhase | None = None
         self.__remote_ac_temp: int | None = None
         self.__remote_ac_running: bool = False
@@ -531,10 +532,7 @@ class VehicleState:
             case RefreshMode.FORCE:
                 LOG.debug(f"Refresh mode is FORCE, forcing vehicle {self.vin} refresh")
                 self.__publish_polling_phase(PollingPhase.FORCE)
-                self.set_refresh_mode(
-                    self.previous_refresh_mode,
-                    "restoring of previous refresh mode after a FORCE execution",
-                )
+                self.__restore_previous_refresh_mode(RefreshMode.FORCE)
                 return True
             case RefreshMode.CHARGING_DETECTION:
                 LOG.debug(
@@ -543,10 +541,7 @@ class VehicleState:
                 )
                 self.__publish_polling_phase(PollingPhase.CHARGING_DETECTION)
                 self.last_car_shutdown = datetime.datetime.now(tz=datetime.UTC)
-                self.set_refresh_mode(
-                    self.previous_refresh_mode,
-                    "restoring of previous refresh mode after a CHARGING_DETECTION execution",
-                )
+                self.__restore_previous_refresh_mode(RefreshMode.CHARGING_DETECTION)
                 return True
             # RefreshMode.PERIODIC is treated like default
             case other:
@@ -924,7 +919,11 @@ class VehicleState:
         # where we can't touch the MQTT publisher or the polling state safely.
         self.set_refresh_mode(RefreshMode.FORCE, "check for scheduled charging start")
 
-    def set_refresh_mode(self, mode: RefreshMode, cause: str) -> None:
+    def set_refresh_mode(
+        self, mode: RefreshMode, cause: str, *, from_command: bool = False
+    ) -> None:
+        if from_command:
+            self.__retained_refresh_mode_replaced = mode in ONE_SHOT_REFRESH_MODES
         if mode is not None and (
             self.refresh_mode is None or self.refresh_mode != mode
         ):
@@ -938,6 +937,20 @@ class VehicleState:
                 self.previous_refresh_mode = self.refresh_mode
             self.refresh_mode = mode
             LOG.debug("Refresh mode set to %s due to %s", self.refresh_mode, cause)
+
+    def __restore_previous_refresh_mode(self, one_shot_mode: RefreshMode) -> None:
+        self.set_refresh_mode(
+            self.previous_refresh_mode,
+            f"restoring of previous refresh mode after a {one_shot_mode.name} execution",
+        )
+        if self.__retained_refresh_mode_replaced:
+            # Home Assistant retains the `/set` command, so the one-shot replaced the
+            # persistent mode on the broker. Put it back, or it is lost on restart.
+            # Only now: we receive our own message, which would cancel the one-shot.
+            self.__retained_refresh_mode_replaced = False
+            self.publisher.publish_str(
+                self.get_topic(mqtt_topics.REFRESH_MODE_SET), self.refresh_mode.value
+            )
 
     @property
     def is_heated_seats_running(self) -> bool:
