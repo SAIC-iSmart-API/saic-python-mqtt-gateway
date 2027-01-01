@@ -67,7 +67,9 @@ class BasicVehicleStatusPublisher(
             topic=mqtt_topics.DRIVETRAIN_AUXILIARY_BATTERY_VOLTAGE,
             value=basic_vehicle_status.batteryVoltage,
             validator=lambda x: value_in_range(x, 1, 65535),
-            transform=lambda x: x / 10.0,
+            transform=lambda x: self._vehicle_info.correct_aux_battery_voltage(
+                x / 10.0
+            ),
         )
 
         if is_valid_mileage:

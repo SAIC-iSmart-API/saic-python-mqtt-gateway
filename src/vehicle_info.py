@@ -182,6 +182,14 @@ class VehicleInfo:
     def supports_target_soc(self) -> bool:
         return self.__get_property_by_code("BType") == "1"
 
+    def correct_aux_battery_voltage(self, reported_voltage: float) -> float:
+        if self.series.startswith("AH4EM"):
+            # The MG4 Urban reports its 12V battery about 3V low. Linear fit
+            # against battery monitors, resolution of the reported value is 0.1V:
+            # https://github.com/townsmcp/mg-saic-ha/issues/407
+            return round(reported_voltage * 0.82 + 4.85, 1)
+        return reported_voltage
+
     @property
     def real_battery_capacity(self) -> float | None:
         if (

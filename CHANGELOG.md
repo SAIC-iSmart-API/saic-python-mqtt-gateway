@@ -101,6 +101,11 @@
 
 ### Fixed
 
+* Correct the 12V battery voltage of the MG4 Urban (`AH4EM`), which the car
+  reports about 3 V too low (9.5 V for a healthy battery at rest).
+  `drivetrain/auxiliaryBatteryVoltage` now carries the corrected value. Remove
+  your own correction if you added one, for example in a Home Assistant template.
+
 * Report 77 kWh as the battery capacity of the MG S6 EV (`MIS3E`) when the car
   has an NMC pack. Before, the capacity was unknown and the gateway logged a
   warning. Set `BATTERY_CAPACITY_MAPPING` to override it (#546).
